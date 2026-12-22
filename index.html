@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chippenham to Bath hike options</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{--bg:#eef1e8;--ink:#1f3528;--a:#b0306a;--b:#1c62a8;--line:#c5cdbb;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#14201a;--ink:#e3eadc;--a:#f07ab0;--b:#73b4f2;--line:#354639;color-scheme:dark}}
+body{margin:0 auto;max-width:60rem;padding:1.5rem;background:var(--bg);color:var(--ink);font:1.05rem/1.55 Georgia,serif}
+h1{font-size:2.2rem;line-height:1.15;margin:0 0 .5rem}
+#map{height:60vh;min-height:320px;border:1px solid var(--line);margin:1rem 0}
+.options{display:grid;grid-template-columns:repeat(auto-fit,minmax(16rem,1fr));gap:2rem}
+section{border-top:6px solid var(--a)}section.b{border-color:var(--b)}
+dl{display:grid;grid-template-columns:auto 1fr;gap:.3rem 1rem}dd{margin:0}
+a,button{color:inherit;font:inherit}button{background:none;border:1px solid var(--line);padding:.3rem .8rem;cursor:pointer}
+</style>
+</head>
+<body>
+<h1>Chippenham to Bath: two hike options</h1>
+<p>A day trip from London Paddington. Choose a route to see it on the map.</p>
+<p><button data-r="A">Show Option A</button> <button data-r="B">Show Option B</button></p>
+<div id="map"></div>
+<p id="status" role="status"></p>
+<div class="options">
+<section>
+<h2>Option A: ambitious</h2>
+<dl>
+<dt>Outbound</dt><dd>Paddington 07:00, Bath Spa 08:19</dd>
+<dt>Route</dt><dd>Circular</dd>
+<dt>Distance</dt><dd>19 miles (30.5 km)</dd>
+<dt>Elevation</dt><dd>1,550 ft</dd>
+<dt>Estimated time</dt><dd>8 hours 24 minutes</dd>
+<dt>Return</dt><dd>Bath Spa 17:45, Paddington 19:09</dd>
+</dl>
+<p><a href="Chippenham-to-Bath_Option_A.gpx" download>Download Option A GPX</a></p>
+</section>
+<section class="b">
+<h2>Option B: relaxed</h2>
+<dl>
+<dt>Outbound</dt><dd>Paddington 07:00, Bath Spa 08:19</dd>
+<dt>Route</dt><dd>Circular</dd>
+<dt>Distance</dt><dd>15.2 miles (24.5 km)</dd>
+<dt>Elevation</dt><dd>1,375 ft</dd>
+<dt>Estimated time</dt><dd>6 hours 46 minutes</dd>
+<dt>Return</dt><dd>Bath Spa 17:45, Paddington 19:09</dd>
+</dl>
+<p><a href="Chippenham-to-Bath_Option_B.gpx" download>Download Option B GPX</a></p>
+</section>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+const map=L.map('map').setView([51.42,-2.34],11);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors'}).addTo(map);
+const colors={A:'#b0306a',B:'#1c62a8'},routes={};
+function show(k){
+  if(!routes[k])return;
+  Object.values(routes).forEach(r=>r.remove());
+  routes[k].addTo(map);map.fitBounds(routes[k].getBounds());
+}
+async function load(k){
+  const res=await fetch(`Chippenham-to-Bath_Option_${k}.gpx`);
+  if(!res.ok)throw new Error();
+  const xml=new DOMParser().parseFromString(await res.text(),'text/xml');
+  const pts=[...xml.querySelectorAll('trkpt,rtept')].map(p=>[+p.getAttribute('lat'),+p.getAttribute('lon')]);
+  routes[k]=L.polyline(pts,{color:colors[k],weight:5});
+}
+document.querySelectorAll('button').forEach(b=>b.onclick=()=>show(b.dataset.r));
+Promise.all([load('A'),load('B')]).then(()=>show('A')).catch(()=>{
+  document.getElementById('status').textContent='The routes could not load. View this page through GitHub Pages, with both GPX files in the same folder as index.html.';
+});
+</script>
+</body>
+</html>
